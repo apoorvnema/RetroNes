@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com vscode-resource:; font-src https://fonts.gstatic.com vscode-resource:; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' vscode-resource: https://cdn.jsdelivr.net blob:; connect-src https://cdn.jsdelivr.net; img-src vscode-resource: data: blob:; worker-src blob:; child-src blob:;">
+  <title>RetroNES Console</title>
+  <link rel="stylesheet" href="{{stylesUri}}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="retro-theme">
+  <div class="console-container">
+    
+    <!-- Left Panel: Main Screen & Emulation Controls -->
+    <div class="main-deck">
+      <header class="console-header">
+        <div class="logo">
+          <span class="logo-red">Retro</span><span class="logo-grey">NES</span>
+        </div>
+        <div class="power-status">
+          <div class="power-led" id="powerLed"></div>
+          <span class="power-label">POWER</span>
+        </div>
+      </header>
+
+      <!-- The CRT TV Box -->
+      <div class="tv-box">
+        <div class="tv-bezel">
+          <div class="screen-container">
+            <canvas id="nes-canvas" width="256" height="240"></canvas>
+            <div class="crt-overlay scanlines" id="crtOverlay"></div>
+            
+            <!-- Splash / Drop Zone -->
+            <div class="splash-screen" id="splashScreen">
+              <div class="splash-content">
+                <div class="arcade-glow">INSERT COIN</div>
+                <p class="splash-hint">Drag & Drop a .nes file anywhere or select a game in the library</p>
+                <div class="splash-actions">
+                  <button class="btn btn-primary" id="selectFileBtn">Browse ROM File</button>
+                  <input type="file" id="romFileInput" accept=".nes" style="display: none;" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Control Bar -->
+      <div class="deck-controls">
+        <div class="btn-group">
+          <button class="btn btn-icon" id="powerBtn" title="Reset / Power Cycle">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z"/></svg>
+            <span>RESET</span>
+          </button>
+          <button class="btn btn-icon" id="pauseBtn" title="Pause Emulation" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" id="pauseIcon"><path fill="currentColor" d="M14,19H18V5H14M6,19H10V5H6V19Z"/></svg>
+            <span id="pauseBtnLabel">PAUSE</span>
+          </button>
+        </div>
+
+        <!-- Audio controls -->
+        <div class="audio-controls">
+          <button class="btn btn-icon-only" id="muteBtn" title="Mute/Unmute">
+            <span id="speakerIcon" style="font-size: 16px; line-height: 1;">&#128266;</span>
+          </button>
+          <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="50" />
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-secondary btn-icon" id="crtToggle" title="Toggle CRT Filter">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M21,17H3V5H21M21,3H3A2,2 0 0,0 1,5V17A2,2 0 0,0 3,19H8V21H16V19H21A2,2 0 0,0 23,17V5A2,2 0 0,0 21,3Z"/></svg>
+            <span>CRT</span>
+          </button>
+          <button class="btn btn-secondary btn-icon" id="fullscreenToggle" title="Toggle Fullscreen">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M7,14H5V19H10V17H7V14Z"/></svg>
+            <span>FULL</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Save State Controller Deck -->
+      <div class="state-card" id="stateControls" style="display: none;">
+        <div class="card-header">SAVE STATE MANAGEMENT</div>
+        <div class="card-body">
+          <div class="slot-select-container">
+            <label for="saveSlotSelect">Save Slot:</label>
+            <select id="saveSlotSelect" class="select-input">
+              <option value="1">Slot 1 (Auto)</option>
+              <option value="2">Slot 2</option>
+              <option value="3">Slot 3</option>
+            </select>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-success" id="saveStateBtn">
+              <svg viewBox="0 0 24 24" width="14" height="14" style="margin-right: 4px; vertical-align: middle;"><path fill="currentColor" d="M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z"/></svg>
+              Save State
+            </button>
+            <button class="btn btn-info" id="loadStateBtn">
+              <svg viewBox="0 0 24 24" width="14" height="14" style="margin-right: 4px; vertical-align: middle;"><path fill="currentColor" d="M13,9V3.5L18.5,9M6,2C4.89,2 4,2.89 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6Z"/></svg>
+              Load State
+            </button>
+          </div>
+        </div>
+        <span class="state-status-msg" id="stateStatusMsg" style="text-align: right; margin-top: -6px; padding-right: 4px;"></span>
+      </div>
+    </div>
+
+    <!-- Right Panel: Tabs for Library, Controls, Cheats -->
+    <div class="tabs-deck">
+      <div class="tabs-header">
+        <button class="tab-btn active" data-tab="library">
+          <svg viewBox="0 0 24 24" width="16" height="16" class="tab-icon"><path fill="currentColor" d="M4,6H2V20A2,2 0 0,0 4,22H18V20H4M20,2A2,2 0 0,0 18,4V16A2,2 0 0,0 20,18H24V2H20M12,2A2,2 0 0,0 10,4V16A2,2 0 0,0 12,18H16V2H12Z"/></svg>
+          GAMES LIBRARY
+        </button>
+        <button class="tab-btn" data-tab="controls">
+          <svg viewBox="0 0 24 24" width="16" height="16" class="tab-icon"><path fill="currentColor" d="M7,6H17A6,6 0 0,1 23,12A6,6 0 0,1 17,18H7A6,6 0 0,1 1,12A6,6 0 0,1 7,6M7,9A3,3 0 0,0 4,12A3,3 0 0,0 7,15H17A3,3 0 0,0 20,12A3,3 0 0,0 17,9H7M7,11H17V13H7V11Z"/></svg>
+          CONTROLS
+        </button>
+      </div>
+
+      <div class="tabs-content">
+        
+        <!-- Library Tab -->
+        <div class="tab-pane active" id="tab-library">
+          <div class="library-toolbar">
+            <div class="search-box">
+              <input type="text" id="librarySearch" placeholder="Search library..." />
+            </div>
+            <button class="btn btn-primary btn-sm" id="importRomBtn">
+              <svg viewBox="0 0 24 24" width="14" height="14" style="margin-right: 4px; vertical-align: middle;"><path fill="currentColor" d="M9,16V10H5L12,3L19,10H15V16H9M5,20V18H19V20H5Z"/></svg>
+              Import ROM
+            </button>
+            <input type="file" id="libraryFileInput" accept=".nes" style="display: none;" />
+          </div>
+
+          <div class="library-sections">
+            <!-- Built-in Games -->
+            <div class="lib-section">
+              <div class="lib-section-title">BUILT-IN CLASSICS</div>
+              <div class="game-grid" id="builtinGamesGrid">
+                <!-- Alter Ego -->
+                <!-- Super PakPak -->
+              </div>
+            </div>
+
+            <!-- Imported Games -->
+            <div class="lib-section">
+              <div class="lib-section-title">MY IMPORTED GAMES</div>
+              <div class="game-grid" id="importedGamesGrid">
+                <div class="empty-library-msg" id="emptyLibraryMsg">
+                  No custom games imported yet. Drop a .nes file or click 'Import ROM' above to add!
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Tab -->
+        <div class="tab-pane" id="tab-controls">
+          <div class="controls-card">
+            <div class="controls-header">KEYBOARD BINDINGS</div>
+            <table class="controls-table">
+              <thead>
+                <tr>
+                  <th>NES Key</th>
+                  <th>Keyboard Key</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>D-Pad Up</strong></td>
+                  <td><span class="key-badge">↑</span> Arrow Up</td>
+                </tr>
+                <tr>
+                  <td><strong>D-Pad Down</strong></td>
+                  <td><span class="key-badge">↓</span> Arrow Down</td>
+                </tr>
+                <tr>
+                  <td><strong>D-Pad Left</strong></td>
+                  <td><span class="key-badge">←</span> Arrow Left</td>
+                </tr>
+                <tr>
+                  <td><strong>D-Pad Right</strong></td>
+                  <td><span class="key-badge">→</span> Arrow Right</td>
+                </tr>
+                <tr>
+                  <td><strong>A Button</strong></td>
+                  <td><span class="key-badge">X</span> Key</td>
+                </tr>
+                <tr>
+                  <td><strong>B Button</strong></td>
+                  <td><span class="key-badge">Z</span> Key</td>
+                </tr>
+                <tr>
+                  <td><strong>SELECT</strong></td>
+                  <td><span class="key-badge">Space</span> or <span class="key-badge">Right Shift</span></td>
+                </tr>
+                <tr>
+                  <td><strong>START</strong></td>
+                  <td><span class="key-badge">Enter</span></td>
+                </tr>
+              </tbody>
+            </table>
+            
+            <div class="controls-tip">
+              <span class="tip-title">PRO TIP:</span> Click anywhere inside the TV Screen to capture input focus. If controls don't respond, the screen might have lost focus.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+  
+  <script src="{{nostalgistUri}}"></script>
+  <script src="{{scriptUri}}"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "name": "retrones",
+  "displayName": "RetroNES",
+  "description": "Play retro NES homebrew and custom ROMs inside VS Code with CRT television filters, audio support, state persistence, and a built-in game library tab.",
+  "version": "1.0.0",
+  "publisher": "apoorvnema",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "retroNes.openEmulator",
+        "title": "RetroNES: Open Emulator Console",
+        "category": "RetroNES"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "retroNes.emulator",
+        "displayName": "RetroNES Custom Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.nes"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "retroNes-sidebar-container",
+          "title": "RetroNES",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "retroNes-sidebar-container": [
+        {
+          "type": "tree",
+          "id": "retroNes.sidebar",
+          "name": "RetroNES Games"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "setup": "node scripts/download-roms.js"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0"
+  },
+  "dependencies": {
+    "jsnes": "^2.1.0"
+  }
+}
